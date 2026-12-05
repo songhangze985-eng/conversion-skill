@@ -1,12 +1,5 @@
 /**
- * DeepSeek Harness plugin entry for conversion-skill.
- *
- * Layout matches the bundle in the DSH publish guide and the working plugins
- * dsh-humanizer / dsh-ronge-gongzhonghao: package.json `dsh.bundle.patch`,
- * cordis.patch.yml, and this module's `inject` + `apply`. Tools are registered
- * with the host `tools` service (ronge's plain register shape, no extra
- * dependency). Each tool shells out to the existing Bun script so the skill
- * install path does not grow a second implementation.
+ * DeepSeek Harness plugin entry. Tools shell out to the existing Bun scripts so there is one implementation.
  */
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -95,6 +88,22 @@ function withTempText(text, run) {
   }
 }
 
+function runScript(script, flags, options) {
+  let result;
+  if (options && options.error) {
+    const file = options.file ? String(options.file) : "";
+    const text = options.text ? String(options.text) : "";
+    if (!file && !text.trim()) return { ok: false, error: options.error };
+    const run = (inputPath) => runBunScript(script, [...flags, inputPath]);
+    result = file ? run(file) : withTempText(text, run);
+  } else {
+    result = runBunScript(script, flags);
+  }
+  const extra = options && options.extra;
+  if (result.json) return { ok: result.exitCode !== 2, exitCode: result.exitCode, ...extra, ...result.json };
+  return extra ? { ...result, ...extra } : result;
+}
+
 function storageArgs(config) {
   const configured = config && typeof config.storagePath === "string" ? config.storagePath.trim() : "";
   if (!configured) return [];
@@ -138,13 +147,7 @@ function registerTools(ctx, config) {
       if (args.author) flags.push("--author", String(args.author));
       if (args.style) flags.push("--style", String(args.style));
       if (args.habit) flags.push("--habit", String(args.habit));
-      const file = args.file ? String(args.file) : "";
-      const text = args.text ? String(args.text) : "";
-      if (!file && !text.trim()) return { ok: false, error: "text 或 file 至少给一个" };
-      const run = (inputPath) => runBunScript("pipeline.ts", [...flags, "-f", inputPath]);
-      const result = file ? run(file) : withTempText(text, run);
-      if (result.json) return { ok: result.exitCode !== 2, exitCode: result.exitCode, ...result.json };
-      return result;
+      return runScript("pipeline.ts", [...flags, "-f"], { file: args.file, text: args.text, error: "text 或 file 至少给一个" });
     },
   });
 
@@ -171,20 +174,14 @@ function registerTools(ctx, config) {
       if (args.game) flags.push("--game", String(args.game));
       if (args.meme) flags.push("--meme", String(args.meme));
       if (args.author) flags.push("--author", String(args.author));
-      const file = args.file ? String(args.file) : "";
-      const text = args.text ? String(args.text) : "";
-      if (!file && !text.trim()) return { ok: false, error: "text 或 file 至少给一个" };
-      const run = (inputPath) => runBunScript("screen-keywords.ts", [...flags, inputPath]);
-      const result = file ? run(file) : withTempText(text, run);
-      if (result.json) return { ok: result.exitCode !== 2, exitCode: result.exitCode, ...result.json };
-      return result;
+      return runScript("screen-keywords.ts", flags, { file: args.file, text: args.text, error: "text 或 file 至少给一个" });
     },
   });
 
   add({
     name: "check_output",
     description:
-      "Run the mechanical conversion gate on a Markdown draft. Default report is the existing long check. Pass scoreCard true for the one-page score card. Deterministic Bun tool, no model call.",
+      "Run the mechanical conversion gate on a Markdown draft. Default report is the existing long check. Deterministic Bun tool, no model call.",
     parameters: {
       type: "object",
       properties: {
@@ -193,13 +190,12 @@ function registerTools(ctx, config) {
         style: { type: "string", description: "Expected expression style." },
         authorProfile: { type: "string", description: "Author gate profile, e.g. 古龙 or 鲁迅." },
         level: { type: "string", description: "default, expand, or long." },
-        scoreCard: { type: "boolean", description: "Return the one-page score card instead of the long gate JSON." },
       },
       additionalProperties: false,
     },
     output: { schema: { type: "object", additionalProperties: true }, render: (_args, value) => toolText(value) },
     async execute(args = {}) {
-      return runCheck(args, Boolean(args.scoreCard));
+      return runCheck(args);
     },
   });
 
@@ -245,11 +241,7 @@ function registerTools(ctx, config) {
       const ownWorkspace = !args.workspace;
       const workspace = ownWorkspace ? mkdtempSync(path.join(tmpdir(), "conversion-pdf-")) : String(args.workspace);
       const style = args.style ? String(args.style) : "neutral";
-      const result = runBunScript("evaluate-pdf.ts", [pdfPath, "--workspace", workspace, "--style", style, "--deterministic"]);
-      if (result.json) {
-        return { ok: result.exitCode !== 2, exitCode: result.exitCode, workspace, ...result.json };
-      }
-      return { ...result, workspace };
+      return runScript("evaluate-pdf.ts", [pdfPath, "--workspace", workspace, "--style", style, "--deterministic"], { extra: { workspace } });
     },
   });
 
@@ -277,9 +269,7 @@ function registerTools(ctx, config) {
       for (const sample of samples) flags.push("--text", sample);
       for (const file of files) flags.push("--file", file);
       if (samples.length + files.length === 0) return { ok: false, error: "samples 或 files 至少给一个" };
-      const result = runBunScript("voice-profile.ts", flags);
-      if (result.json) return { ok: result.exitCode !== 2, exitCode: result.exitCode, ...result.json };
-      return result;
+      return runScript("voice-profile.ts", flags);
     },
   });
 
@@ -299,9 +289,7 @@ function registerTools(ctx, config) {
       const flags = profileName
         ? ["show", "--name", profileName, "--json", ...store]
         : ["list", "--json", ...store];
-      const result = runBunScript("voice-profile.ts", flags);
-      if (result.json) return { ok: result.exitCode !== 2, exitCode: result.exitCode, ...result.json };
-      return result;
+      return runScript("voice-profile.ts", flags);
     },
   });
 
@@ -327,9 +315,7 @@ function registerTools(ctx, config) {
       if (args.file) flags.push("--file", String(args.file));
       else if (args.text) flags.push("--text", String(args.text));
       else return { ok: false, error: "text 或 file 至少给一个" };
-      const result = runBunScript("voice-profile.ts", flags);
-      if (result.json) return { ok: result.exitCode !== 2, exitCode: result.exitCode, ...result.json };
-      return result;
+      return runScript("voice-profile.ts", flags);
     },
   });
 
@@ -348,9 +334,7 @@ function registerTools(ctx, config) {
     async execute(args = {}) {
       const profileName = String(args.name || "").trim();
       if (!profileName) return { ok: false, error: "name 必填" };
-      const result = runBunScript("voice-profile.ts", ["remove", "--name", profileName, "--json", ...store]);
-      if (result.json) return { ok: result.exitCode !== 2, exitCode: result.exitCode, ...result.json };
-      return result;
+      return runScript("voice-profile.ts", ["remove", "--name", profileName, "--json", ...store]);
     },
   });
 
@@ -363,13 +347,7 @@ function runCheck(args, scoreCard) {
   if (args.style) flags.push("--style", String(args.style));
   if (args.authorProfile) flags.push("--author-profile", String(args.authorProfile));
   if (args.level) flags.push("--level", String(args.level));
-  const file = args.path ? String(args.path) : "";
-  const text = args.text ? String(args.text) : "";
-  if (!file && !text.trim()) return Promise.resolve({ ok: false, error: "text 或 path 至少给一个" });
-  const run = (inputPath) => runBunScript("check-output.ts", [...flags, inputPath]);
-  const result = file ? run(file) : withTempText(text, run);
-  if (result.json) return Promise.resolve({ ok: result.exitCode !== 2, exitCode: result.exitCode, ...result.json });
-  return Promise.resolve(result);
+  return runScript("check-output.ts", flags, { file: args.path, text: args.text, error: "text 或 path 至少给一个" });
 }
 
 export function apply(ctx, config = {}) {
