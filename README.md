@@ -85,6 +85,23 @@ dsh plugin add github:songhangze985-eng/conversion-skill
 
 如果你想**仿真知名作家写故事或切换表达文体**，可以在提问时说：「仿真古龙的写法讲讲分布式死锁」「用王小波的笔法讲讲过拟合」「用项目战情室讲讲分布式共识」或「用一步步提问带我推一遍」。五个领域的完整达标样例，可查阅 [`references/domain-examples.md`](references/domain-examples.md)。
 
+### 对照原文核查讲稿
+
+在聊天里把原文和讲稿一起交给 `$conversion-skill`，可以直接说“逐句核对关键意思，区分冲突和缺证，给出原句和最小改法”。要给同事讲时，说明听众、用途和字数上限即可。[查看核对与改写样例](references/fact-traceability.md)。
+
+本地命令可检查已有稿件。比如原文标题为 `## 发货清单`，正文为“每箱最多装 8 件，共 25 件。”稿件写“最少需要 3 箱（见“发货清单”）。”时，工具会列出向上取整得到 4 箱的算式。只有最少用量可以确定，实际装了几箱还需原始记录。
+
+```bash
+bun run check-output -- draft.md --explain source --source source.md
+bun run pipeline -- -f source.md --verify draft.md --explain source --json
+bun run check-output -- answer.md --explain concept
+```
+
+- `source` 模式下可在稿件中标注（见“发货清单”）、（表 2）或（原句：“原文中的一段话”）。`evidence` 给出候选位置和摘录，多个段落见 `passages`。标题匹配不代表支持结论。待核、作废、歧义或缺段时请回到完整原文。
+- `number_checks` 中 `matched` 只表示找到了同值同单位的数，`calculated` 列出算式，`review` 提醒复核。自动复算仅覆盖部分明确关系。特别注意主体、时段、计数范围、单位和分母。
+- 默认只跑规则。在已经装有 `mlx-lm` 的 Apple Silicon Python 3 环境下，给前两条命令追加 `--semantic-model /path/to/local-model` 可启用本地复核，使用已下载的可信 MLX 权重。`semantic_review` 区分可能冲突、缺证、未提示、存疑和跳过。程序仅回显能在对应摘录中查到的引文。模型有误报和漏报，尤其是多步数量问题。
+- `--explain` 下的退出码与 `verdict` 只表示有无回答正文。请查看 `notes` 和 `review`。`claim_support` 保持 `not_assessed`，`reader_understanding` 保持 `not_tested`。不传 `--explain` 时沿用原有文稿检查。
+
 ### 二、可选本地命令行工具使用方法（Bun CLI）
 
 仓库 `scripts/` 目录提供了一体化单次管线与专项质检脚本，日常对话无需运行，需要自动化流水线、知识库检索或文稿门禁验收时可按需执行：
