@@ -8,6 +8,8 @@
  * is NEEDS_REVIEW; with HanLP, a readability label. Comprehension needs review.
  */
 
+import { checkExplanation, parseExplanationTask, type ExplanationTask } from "./explanation-check";
+import { reviewSemantics, runLocalModel } from "./semantic-review";
 import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { analyzeWithHanLP, analyzeWithHanLPSync, consumeHanlpArg, evaluateClaimFidelity, evaluateGrammarInspection, evaluateHumanVoiceAndAntiSlop, evaluateTextRecognitionJudgment, loadCustomDictionary, parseHanLPCliOptions, resolveAuthorGateProfile, segmentTextLocal, splitSentencesMultilingual, type HanLPDocumentAnalysis, type HanLPOptions, type HumanVoiceDiagnostics, type TextRecognitionJudgment } from "./hanlp-helper";
@@ -1227,12 +1229,15 @@ function renderDirectoryScan(report: DirectoryScanReport): string {
 }
 
 function help(): void {
-  process.stdout.write(`转换结果校验（Bun/TypeScript）\n\n用法：\n  bun run check-output -- result.md --level default\n  bun run check-output -- result.md --level default --facts C:\\Temp\\fact-ledger.verified.json --style detective\n  bun run check-output -- result.md --fix --baseline-floor --strict-human-voice --emit-folded -\n  bun run check-output -- README.md --readme-review --emit-grammar-marked -\n  bun run check-output -- result.md --score-card\n  bun run check-output -- --scan-dir references\n\n选项：\n  --score-card                   一页成绩单：总分、档位、带行号的命中和改法。不传则仍是原来的长报告\n  -f, --file <路径>\n  --scan-dir <目录路径>          批量扫描项目目录下所有 Markdown 文件，输出文本识别评判汇总报告\n  --level <default|expand|long>\n  --facts <路径>        使用带页码锚点的事实清单；每条事实须含 id、claim、sourcePages 或 anchor\n  --strict-facts         未提供 --facts 时失败（PDF 验收应使用）\n  --style <表达风格>     断言文档元数据与预期风格一致\n  --author-profile <作家名或档位> 指定知名作家文体豁免档位（如 古龙/海明威/鲁迅/王小波 或 staccato_literary/dialectic_satire）\n  --json\n  --hanlp                        附加依存深度、未铺垫术语、语义相似度和人味诊断\n  --strict-human-voice           一行一句占比过高、非人名「·」达到 2 处，或人味分数低于 70 时，总结论改为 FAIL\n  --baseline-floor               用最低表达水平线（含文本识别评判）验收，未过线则总结论改为 FAIL\n  --text-judgment                启用文本识别评判门禁（readme表达审查 + 词句关键破解 + 类比真实度审查 + 语法识别），命中“ai生产”或语法错误则 FAIL\n  --readme-review                项目文件/README 审查模式：免除转换映射表要求，直接对文档执行文本识别评判门禁\n  --emit-grammar-marked <路径|-> 导出对主谓宾语序错误/英式倒装句/欧化句添加 Markdown 强调标记（**...**）后的全文\n  --fix                          落盘前去掉套话前缀、行首圆点、两三字指令短句，修正英式倒装与语序并合并过短段落\n  --chunk <k|all>                按二级标题逐块验收，任一块失败则总结论为 FAIL\n  --emit-folded <路径|->         校验通过后导出折叠呈现版（仅标题与干净正文，供直接交付读者）\n  --emit-annotated <路径|->      导出带追问内联标注的呈现版（格式：〔概念〕对应机制。适用边界。）\n  --emit-beginner-card <路径|->  导出面向零基础读者与低理解力人群的「小白一秒读懂卡」\n  --emit-gist <路径|->           导出切中观点的「极简白话与日常/游戏话术阐述报告」（适用于文言文、重复观点文章及快速抓主旨）\n  --habit <auto|gaming|daily|workplace> 指定导出话术映射时的用户习惯域（默认 auto）\n  --deterministic                人类可读输出收成一行；JSON 键序固定\n  --sts-threshold <0-1>\n  --max-dep-depth <number>\n  --hanlp-mode <auto|restful|native|local-fallback>\n  --hanlp-url <url>\n  --hanlp-auth <key>\n  --hanlp-lang <zh|mul|en>\n  --custom-dict <path>\n  --no-hanlp\n\n结论字段：\n  结构检查              映射表、校验段、篇幅、风格元数据、情况句泄漏\n  事实术语及 ID 覆盖    关键词/事实 ID 是否出现，不能证明机制正确\n  文本识别评判          下辖 readme表达审查、词句关键破解、类比真实度审查（打“ai生产”标签）、外行复述锚点与语法识别（**强调标记**提取）\n  语义质量评估          未启用 HanLP 时为需要人工或模型复核；启用后为可读性标签，仍不能证明语义正确\n  用户理解验证          无理解检验则为未请求；有题目也只确认结构存在\n\n兼容：现有 CLI 与 JSON 字段保持不变。verdict 仍是机械门禁，不是语义或理解合格证明。\n`);
+  process.stdout.write(`转换结果校验（Bun/TypeScript）\n\n用法：\n  bun run check-output -- result.md --level default\n  bun run check-output -- result.md --level default --facts C:\\Temp\\fact-ledger.verified.json --style detective\n  bun run check-output -- result.md --fix --baseline-floor --strict-human-voice --emit-folded -\n  bun run check-output -- README.md --readme-review --emit-grammar-marked -\n  bun run check-output -- result.md --score-card\n  bun run check-output -- --scan-dir references\n\n选项：\n  --explain <concept|source>    核对概念短答或带出处的读者稿\n  --source <原文路径>            提供 source 核对依据\n  --semantic-model <本地目录>    另用 MLX 复核原意\n  --score-card                   一页成绩单：总分、档位、带行号的命中和改法。不传则仍是原来的长报告\n  -f, --file <路径>\n  --scan-dir <目录路径>          批量扫描项目目录下所有 Markdown 文件，输出文本识别评判汇总报告\n  --level <default|expand|long>\n  --facts <路径>        使用带页码锚点的事实清单；每条事实须含 id、claim、sourcePages 或 anchor\n  --strict-facts         未提供 --facts 时失败（PDF 验收应使用）\n  --style <表达风格>     断言文档元数据与预期风格一致\n  --author-profile <作家名或档位> 指定知名作家文体豁免档位（如 古龙/海明威/鲁迅/王小波 或 staccato_literary/dialectic_satire）\n  --json\n  --hanlp                        附加依存深度、未铺垫术语、语义相似度和人味诊断\n  --strict-human-voice           一行一句占比过高、非人名「·」达到 2 处，或人味分数低于 70 时，总结论改为 FAIL\n  --baseline-floor               用最低表达水平线（含文本识别评判）验收，未过线则总结论改为 FAIL\n  --text-judgment                启用文本识别评判门禁（readme表达审查 + 词句关键破解 + 类比真实度审查 + 语法识别），命中“ai生产”或语法错误则 FAIL\n  --readme-review                项目文件/README 审查模式：免除转换映射表要求，直接对文档执行文本识别评判门禁\n  --emit-grammar-marked <路径|-> 导出对主谓宾语序错误/英式倒装句/欧化句添加 Markdown 强调标记（**...**）后的全文\n  --fix                          落盘前去掉套话前缀、行首圆点、两三字指令短句，修正英式倒装与语序并合并过短段落\n  --chunk <k|all>                按二级标题逐块验收，任一块失败则总结论为 FAIL\n  --emit-folded <路径|->         校验通过后导出折叠呈现版（仅标题与干净正文，供直接交付读者）\n  --emit-annotated <路径|->      导出带追问内联标注的呈现版（格式：〔概念〕对应机制。适用边界。）\n  --emit-beginner-card <路径|->  导出面向零基础读者与低理解力人群的「小白一秒读懂卡」\n  --emit-gist <路径|->           导出切中观点的「极简白话与日常/游戏话术阐述报告」（适用于文言文、重复观点文章及快速抓主旨）\n  --habit <auto|gaming|daily|workplace> 指定导出话术映射时的用户习惯域（默认 auto）\n  --deterministic                人类可读输出收成一行；JSON 键序固定\n  --sts-threshold <0-1>\n  --max-dep-depth <number>\n  --hanlp-mode <auto|restful|native|local-fallback>\n  --hanlp-url <url>\n  --hanlp-auth <key>\n  --hanlp-lang <zh|mul|en>\n  --custom-dict <path>\n  --no-hanlp\n\n结论字段：\n  结构检查              映射表、校验段、篇幅、风格元数据、情况句泄漏\n  事实术语及 ID 覆盖    关键词/事实 ID 是否出现，不能证明机制正确\n  文本识别评判          下辖 readme表达审查、词句关键破解、类比真实度审查（打“ai生产”标签）、外行复述锚点与语法识别（**强调标记**提取）\n  语义质量评估          未启用 HanLP 时为需要人工或模型复核；启用后为可读性标签，仍不能证明语义正确\n  用户理解验证          无理解检验则为未请求；有题目也只确认结构存在\n\n兼容：现有 CLI 与 JSON 字段保持不变。verdict 仍是机械门禁，不是语义或理解合格证明。\n`);
 }
 
-function parseArgs(argv: string[]): { file?: string; scanDir?: string; level: OutputLevel; factsPath?: string; expectedStyle?: ExpressionStyle; authorProfile?: string; requireFacts: boolean; json: boolean; hanlp: HanLPOptions; stsThreshold?: number; maxDepDepth?: number; strictHumanVoice: boolean; enforceBaselineFloor: boolean; fix: boolean; chunk?: number | "all"; deterministic: boolean; emitFolded?: string; emitAnnotated?: string; emitBeginnerCard?: string; emitGist?: string; habit: UserHabitOption; textJudgment: boolean; readmeReview: boolean; emitGrammarMarked?: string; scoreCard: boolean } {
+function parseArgs(argv: string[]): { explain?: ExplanationTask; semanticModel?: string; sourcePath?: string; file?: string; scanDir?: string; level: OutputLevel; factsPath?: string; expectedStyle?: ExpressionStyle; authorProfile?: string; requireFacts: boolean; json: boolean; hanlp: HanLPOptions; stsThreshold?: number; maxDepDepth?: number; strictHumanVoice: boolean; enforceBaselineFloor: boolean; fix: boolean; chunk?: number | "all"; deterministic: boolean; emitFolded?: string; emitAnnotated?: string; emitBeginnerCard?: string; emitGist?: string; habit: UserHabitOption; textJudgment: boolean; readmeReview: boolean; emitGrammarMarked?: string; scoreCard: boolean } {
   const hanlp = parseHanLPCliOptions(argv);
   let file: string | undefined;
+  let explain: ExplanationTask | undefined;
+  let semanticModel: string | undefined;
+  let sourcePath: string | undefined;
   let scanDir: string | undefined;
   let level: OutputLevel = "default";
   let factsPath: string | undefined;
@@ -1267,6 +1272,20 @@ function parseArgs(argv: string[]): { file?: string; scanDir?: string; level: Ou
     if (arg === "--help" || arg === "-h") {
       help();
       process.exit(0);
+    }
+    if (arg === "--explain") {
+      explain = parseExplanationTask(argv[++index]);
+      continue;
+    }
+    if (arg === "--semantic-model") {
+      semanticModel = argv[++index];
+      if (!semanticModel || semanticModel.startsWith("-")) usageError("--semantic-model 需要本地 MLX 模型目录");
+      continue;
+    }
+    if (arg === "--source") {
+      sourcePath = argv[++index];
+      if (!sourcePath || sourcePath.startsWith("-")) usageError("--source 需要原文文件路径");
+      continue;
     }
     if (arg === "--json") {
       json = true;
@@ -1419,7 +1438,13 @@ function parseArgs(argv: string[]): { file?: string; scanDir?: string; level: Ou
     file = arg;
   }
   if (!file && !scanDir) usageError("请提供 Markdown 路径或 --scan-dir <目录路径>");
-  return { file: file ? resolve(file) : undefined, scanDir: scanDir ? resolve(scanDir) : undefined, level, factsPath: factsPath ? resolve(factsPath) : undefined, expectedStyle, authorProfile, requireFacts, json, hanlp, stsThreshold, maxDepDepth, strictHumanVoice, enforceBaselineFloor, fix, chunk, deterministic, emitFolded, emitAnnotated, emitBeginnerCard, emitGist, habit, textJudgment, readmeReview, emitGrammarMarked, scoreCard };
+  if (semanticModel && (explain !== "source" || !sourcePath)) usageError("--semantic-model 需同时指定 --explain source 和 --source");
+  if (sourcePath && explain !== "source") usageError("--source 仅用于 --explain source");
+  if (explain && (scanDir || scoreCard || fix || requireFacts || factsPath || chunk || readmeReview ||
+      emitFolded || emitAnnotated || emitBeginnerCard || emitGrammarMarked || emitGist)) {
+    usageError("--explain 仅核对读者稿，请单独执行扫描、修订、导出与事实账本检查");
+  }
+  return { explain, semanticModel, sourcePath, file: file ? resolve(file) : undefined, scanDir: scanDir ? resolve(scanDir) : undefined, level, factsPath: factsPath ? resolve(factsPath) : undefined, expectedStyle, authorProfile, requireFacts, json, hanlp, stsThreshold, maxDepDepth, strictHumanVoice, enforceBaselineFloor, fix, chunk, deterministic, emitFolded, emitAnnotated, emitBeginnerCard, emitGist, habit, textJudgment, readmeReview, emitGrammarMarked, scoreCard };
 }
 
 if (import.meta.main) {
@@ -1433,6 +1458,15 @@ if (import.meta.main) {
     }
     const targetFile = args.file!;
     const original = readMarkdown(targetFile);
+    if (args.explain) {
+      const source = args.sourcePath ? readMarkdown(args.sourcePath) : "";
+      const base = checkExplanation(original, args.explain, source);
+      const report = args.semanticModel
+        ? reviewSemantics(base, original, source, items => runLocalModel(args.semanticModel!, items))
+        : base;
+      process.stdout.write(args.json ? stableJson(report) : report.review + "\n");
+      process.exit(report.verdict === "PASS" ? 0 : 1);
+    }
     const markdown = args.fix ? normalizeOutputMarkdown(original) : original;
     if (args.fix && markdown !== original) writeFileSync(targetFile, markdown.endsWith("\n") ? markdown : `${markdown}\n`);
     const precomputedStoryNlp = args.hanlp.enabled ? await analyzeWithHanLP(storyBody(markdown) || markdown, args.hanlp) : undefined;

@@ -10,6 +10,8 @@
  *   bun run pipeline -- --bundle-web dist-web-skill.md
  */
 
+import { checkExplanation, parseExplanationTask, type ExplanationTask } from "./explanation-check";
+import { reviewSemantics, runLocalModel } from "./semantic-review";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { analyzeMarkdown, type OutputCheckResult } from "./check-output";
@@ -64,6 +66,7 @@ export interface UnifiedPipelineOptions {
   style?: ExpressionStyle;
   level?: OutputLevel;
   withScaffold?: boolean;
+  explain?: ExplanationTask;
   verifyMarkdown?: string;
   authorProfile?: string;
 }
@@ -87,7 +90,7 @@ export interface UnifiedPipelineResult {
   meme_lookup?: LifeMemeSpecificQueryResult;
   author_lookup?: AuthorStyleQueryResult;
   template_scaffold?: string;
-  verification?: OutputCheckResult;
+  verification?: OutputCheckResult | ReturnType<typeof checkExplanation> | ReturnType<typeof reviewSemantics>;
   elapsed_ms: number;
 }
 
@@ -232,16 +235,16 @@ export function runUnifiedPipeline(options: UnifiedPipelineOptions): UnifiedPipe
         )
       : undefined;
 
-  const verification = options.verifyMarkdown
-    ? analyzeMarkdown(options.verifyMarkdown, {
+  const verification = options.verifyMarkdown === undefined ? undefined
+    : options.explain ? checkExplanation(options.verifyMarkdown, options.explain, options.inputText)
+    : analyzeMarkdown(options.verifyMarkdown, {
         level: effectiveLevel,
         expectedStyle: options.style,
         authorProfile: options.authorProfile ?? options.authorName,
         strictHumanVoice: true,
         enforceBaselineFloor: true,
         textJudgment: true,
-      })
-    : undefined;
+      });
 
   return {
     version: "3.1.0",
@@ -356,6 +359,8 @@ function help(): void {
   --style <风格名>           指定输出文体 (${EXPRESSION_STYLES.join("|")})
   --level <default|expand|long> 指定篇幅档位（默认 default）
   --scaffold                 同时输出预填好的五步法 Markdown 模板骨架
+  --explain <concept|source> 与 --verify 一起使用，核对读者稿
+  --semantic-model <目录>    为 source 核对启用本地 MLX 语义复核
   --verify <文稿路径.md>     同时对已完成文稿执行机械+人味+作家档位一体化门禁校验
   --author-profile <档位>    指定校验时的作家豁免档位（如 古龙 / 鲁迅）
   --bundle-web <路径|->      导出零死链、内联四大知识库精华的纯 Web 独立版 SKILL.md
@@ -376,6 +381,8 @@ async function main(argv: string[]): Promise<void> {
   let style: ExpressionStyle | undefined;
   let level: OutputLevel = "default";
   let withScaffold = false;
+  let explain: ExplanationTask | undefined;
+  let semanticModel: string | undefined;
   let verifyPath: string | undefined;
   let authorProfile: string | undefined;
   let bundleWebOut: string | undefined;
@@ -387,6 +394,15 @@ async function main(argv: string[]): Promise<void> {
     if (arg === "-h" || arg === "--help") {
       help();
       process.exit(0);
+    }
+    if (arg === "--explain") {
+      explain = parseExplanationTask(argv[++i]);
+      continue;
+    }
+    if (arg === "--semantic-model") {
+      semanticModel = argv[++i];
+      if (!semanticModel || semanticModel.startsWith("-")) usageError("--semantic-model 需要本地 MLX 模型目录");
+      continue;
     }
     if (arg === "--json") {
       json = true;
@@ -465,6 +481,8 @@ async function main(argv: string[]): Promise<void> {
     inputArg = arg;
   }
 
+  if (semanticModel && (explain !== "source" || !verifyPath)) usageError("--semantic-model 需同时指定 --explain source 和 --verify");
+  if (explain && (!verifyPath || bundleWebOut)) usageError("--explain 需要 --verify，不能与 --bundle-web 合用");
   if (bundleWebOut) {
     const bundled = bundleStandaloneWebSkill();
     if (bundleWebOut === "-") {
@@ -500,10 +518,15 @@ async function main(argv: string[]): Promise<void> {
     style,
     level,
     withScaffold,
+    explain,
     verifyMarkdown,
     authorProfile,
   });
 
+  if (semanticModel && result.verification && "notes" in result.verification) {
+    result.verification = reviewSemantics(result.verification, verifyMarkdown!, inputText,
+      items => runLocalModel(semanticModel!, items));
+  }
   if (deterministic) {
     result.elapsed_ms = 0;
   }
@@ -527,7 +550,8 @@ async function main(argv: string[]): Promise<void> {
       if (card.unmatched_guidance) lines.push(`未入库指引: ${card.unmatched_guidance}`);
     }
     if (result.verification) {
-      lines.push(`文稿门禁结论: ${result.verification.verdict} (词数=${result.verification.word_count})`);
+      if ("review" in result.verification) lines.push(result.verification.review);
+      else lines.push(`文稿门禁结论: ${result.verification.verdict} (词数=${result.verification.word_count})`);
     }
     process.stdout.write(`${lines.join("\n")}\n`);
   }

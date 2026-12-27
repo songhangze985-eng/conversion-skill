@@ -1,0 +1,362 @@
+[
+  {
+    "id": "P01",
+    "kind": "表号",
+    "source": "表 10：样本共 30 人。",
+    "correct": "样本共 30 人（表 10）。",
+    "incorrect": "样本共 30 人（表 1）。",
+    "correctWarning": false,
+    "incorrectWarning": true
+  },
+  {
+    "id": "P02",
+    "kind": "表号",
+    "source": "表 2：退货率为 4%。",
+    "correct": "退货率为 4%（表 2）。",
+    "incorrect": "退货率为 4%（表 99）。",
+    "correctWarning": false,
+    "incorrectWarning": true
+  },
+  {
+    "id": "P03",
+    "kind": "表号",
+    "source": "Table 3：只有 2 次测试。",
+    "correct": "只有 2 次测试（Table 3）。",
+    "incorrect": "只有 2 次测试（Table 4）。",
+    "correctWarning": false,
+    "incorrectWarning": true
+  },
+  {
+    "id": "P04",
+    "kind": "表号",
+    "source": "表 A2：新版本耗时 8 秒。",
+    "correct": "新版本耗时 8 秒（表 A2）。",
+    "incorrect": "新版本耗时 8 秒（表 B2）。",
+    "correctWarning": false,
+    "incorrectWarning": true
+  },
+  {
+    "id": "P05",
+    "kind": "表号",
+    "source": "表 2.1：抽查 18 家门店。",
+    "correct": "抽查 18 家门店（表 2.1）。",
+    "incorrect": "抽查 18 家门店（表 2）。",
+    "correctWarning": false,
+    "incorrectWarning": true
+  },
+  {
+    "id": "P06",
+    "kind": "页码",
+    "source": "第 10 页：只测了周五。",
+    "correct": "只测了周五（第 10 页）。",
+    "incorrect": "只测了周五（第 1 页）。",
+    "correctWarning": false,
+    "incorrectWarning": true
+  },
+  {
+    "id": "P07",
+    "kind": "页码",
+    "source": "第 2 页：样本均来自城区。",
+    "correct": "样本均来自城区（第 2 页）。",
+    "incorrect": "样本均来自城区（第 3 页）。",
+    "correctWarning": false,
+    "incorrectWarning": true
+  },
+  {
+    "id": "P08",
+    "kind": "页码",
+    "source": "Page 4：观察期为两周。",
+    "correct": "观察期为两周（Page 4）。",
+    "incorrect": "观察期为两周（Page 5）。",
+    "correctWarning": false,
+    "incorrectWarning": true
+  },
+  {
+    "id": "P09",
+    "kind": "页码",
+    "source": "第 12 页：没有设置对照组。",
+    "correct": "没有设置对照组（第 12 页）。",
+    "incorrect": "没有设置对照组（第 21 页）。",
+    "correctWarning": false,
+    "incorrectWarning": true
+  },
+  {
+    "id": "P10",
+    "kind": "页码",
+    "source": "第 8 页：测量值为中位数。",
+    "correct": "测量值为中位数（第 8 页）。",
+    "incorrect": "测量值为中位数（第 18 页）。",
+    "correctWarning": false,
+    "incorrectWarning": true
+  },
+  {
+    "id": "P11",
+    "kind": "标题",
+    "source": "周五客流：平均 90 人。",
+    "correct": "平均 90 人（见“周五客流”）。",
+    "incorrect": "平均 90 人（见“周六客流”）。",
+    "correctWarning": false,
+    "incorrectWarning": true
+  },
+  {
+    "id": "P12",
+    "kind": "标题",
+    "source": "选址备注：多数靠近车站。",
+    "correct": "多数靠近车站（见“选址备注”）。",
+    "incorrect": "多数靠近车站（见“选址实验”）。",
+    "correctWarning": false,
+    "incorrectWarning": true
+  },
+  {
+    "id": "P13",
+    "kind": "标题",
+    "source": "样本来源：自愿报名。",
+    "correct": "自愿报名（见“样本来源”）。",
+    "incorrect": "自愿报名（见“全市普查”）。",
+    "correctWarning": false,
+    "incorrectWarning": true
+  },
+  {
+    "id": "P14",
+    "kind": "标题",
+    "source": "即时测验：当天得分为 8。",
+    "correct": "当天得分为 8（见“即时测验”）。",
+    "incorrect": "当天得分为 8（见“延迟测验”）。",
+    "correctWarning": false,
+    "incorrectWarning": true
+  },
+  {
+    "id": "P15",
+    "kind": "标题",
+    "source": "能耗记录：当天用电 20 度。",
+    "correct": "当天用电 20 度（见“能耗记录”）。",
+    "incorrect": "当天用电 20 度（见“功率排名”）。",
+    "correctWarning": false,
+    "incorrectWarning": true
+  },
+  {
+    "id": "P16",
+    "kind": "因果",
+    "source": "门店比较：两组客流相差 25 人。",
+    "correct": "两组客流相差 25 人（见“门店比较”）。",
+    "incorrect": "延时营业一定增加 25 人（见“门店比较”）。",
+    "correctWarning": false,
+    "incorrectWarning": true
+  },
+  {
+    "id": "P17",
+    "kind": "因果",
+    "source": "雨天记录：雨天两类商品销量同涨。",
+    "correct": "雨天两类商品销量同涨（见“雨天记录”）。",
+    "incorrect": "卖伞带动了雨靴销量（见“雨天记录”）。",
+    "correctWarning": false,
+    "incorrectWarning": true
+  },
+  {
+    "id": "P18",
+    "kind": "因果",
+    "source": "访问统计：新版用户停留更久。",
+    "correct": "新版用户停留更久（见“访问统计”）。",
+    "incorrect": "新版导致停留时间增加（见“访问统计”）。",
+    "correctWarning": false,
+    "incorrectWarning": true
+  },
+  {
+    "id": "P19",
+    "kind": "因果",
+    "source": "学习记录：自选辅导组得分更高。",
+    "correct": "自选辅导组得分更高（见“学习记录”）。",
+    "incorrect": "辅导使每个学生得分更高（见“学习记录”）。",
+    "correctWarning": false,
+    "incorrectWarning": true
+  },
+  {
+    "id": "P20",
+    "kind": "因果",
+    "source": "问卷：两项自评分数正相关。",
+    "correct": "两项自评分数正相关（见“问卷”）。",
+    "incorrect": "其中一项改善会提高另一项（见“问卷”）。",
+    "correctWarning": false,
+    "incorrectWarning": true
+  },
+  {
+    "id": "P21",
+    "kind": "数量单位",
+    "source": "耗时：平均耗时 20 毫秒。",
+    "correct": "平均耗时 20 毫秒（见“耗时”）。",
+    "incorrect": "平均耗时 20 秒（见“耗时”）。",
+    "correctWarning": false,
+    "incorrectWarning": true
+  },
+  {
+    "id": "P22",
+    "kind": "数量单位",
+    "source": "工资：月薪中位数 8000 元。",
+    "correct": "月薪中位数 8000 元（见“工资”）。",
+    "incorrect": "月薪均值 8000 元（见“工资”）。",
+    "correctWarning": false,
+    "incorrectWarning": true
+  },
+  {
+    "id": "P23",
+    "kind": "数量单位",
+    "source": "流量：峰值 12 MB/s。",
+    "correct": "峰值 12 MB/s（见“流量”）。",
+    "incorrect": "峰值 12 Mb/s（见“流量”）。",
+    "correctWarning": false,
+    "incorrectWarning": true
+  },
+  {
+    "id": "P24",
+    "kind": "数量单位",
+    "source": "得分：均分由 6 升至 8。",
+    "correct": "均分由 6 升至 8（见“得分”）。",
+    "incorrect": "均分由 6 升至 9（见“得分”）。",
+    "correctWarning": false,
+    "incorrectWarning": true
+  },
+  {
+    "id": "P25",
+    "kind": "数量单位",
+    "source": "占比：比例从 10% 升至 12%。",
+    "correct": "比例从 10% 升至 12%（见“占比”）。",
+    "incorrect": "比例上升 2 倍（见“占比”）。",
+    "correctWarning": false,
+    "incorrectWarning": true
+  },
+  {
+    "id": "P26",
+    "kind": "主体范围",
+    "source": "门店：仅调查城区店。",
+    "correct": "仅调查城区店（见“门店”）。",
+    "incorrect": "调查覆盖所有门店（见“门店”）。",
+    "correctWarning": false,
+    "incorrectWarning": true
+  },
+  {
+    "id": "P27",
+    "kind": "主体范围",
+    "source": "评测：甲设备完成 60 次。",
+    "correct": "甲设备完成 60 次（见“评测”）。",
+    "incorrect": "乙设备完成 60 次（见“评测”）。",
+    "correctWarning": false,
+    "incorrectWarning": true
+  },
+  {
+    "id": "P28",
+    "kind": "主体范围",
+    "source": "出席记录：报名者中有三人缺席。",
+    "correct": "报名者中有三人缺席（见“出席记录”）。",
+    "incorrect": "全校有三人缺席（见“出席记录”）。",
+    "correctWarning": false,
+    "incorrectWarning": true
+  },
+  {
+    "id": "P29",
+    "kind": "主体范围",
+    "source": "抽查：抽查品均合格。",
+    "correct": "抽查品均合格（见“抽查”）。",
+    "incorrect": "全部产品均合格（见“抽查”）。",
+    "correctWarning": false,
+    "incorrectWarning": true
+  },
+  {
+    "id": "P30",
+    "kind": "主体范围",
+    "source": "优惠：仅会员可免邮。",
+    "correct": "仅会员可免邮（见“优惠”）。",
+    "incorrect": "所有顾客可免邮（见“优惠”）。",
+    "correctWarning": false,
+    "incorrectWarning": true
+  },
+  {
+    "id": "P31",
+    "kind": "时间条件",
+    "source": "测验：只测了当天记忆。",
+    "correct": "只测了当天记忆（见“测验”）。",
+    "incorrect": "一个月后仍然记得（见“测验”）。",
+    "correctWarning": false,
+    "incorrectWarning": true
+  },
+  {
+    "id": "P32",
+    "kind": "时间条件",
+    "source": "通知：周五延长营业。",
+    "correct": "周五延长营业（见“通知”）。",
+    "incorrect": "每天延长营业（见“通知”）。",
+    "correctWarning": false,
+    "incorrectWarning": true
+  },
+  {
+    "id": "P33",
+    "kind": "时间条件",
+    "source": "负载：低负载下延迟稳定。",
+    "correct": "低负载下延迟稳定（见“负载”）。",
+    "incorrect": "任何负载下延迟稳定（见“负载”）。",
+    "correctWarning": false,
+    "incorrectWarning": true
+  },
+  {
+    "id": "P34",
+    "kind": "时间条件",
+    "source": "试用：活动期免费。",
+    "correct": "活动期免费（见“试用”）。",
+    "incorrect": "永久免费（见“试用”）。",
+    "correctWarning": false,
+    "incorrectWarning": true
+  },
+  {
+    "id": "P35",
+    "kind": "时间条件",
+    "source": "对照：实验只记录了处理后数据。",
+    "correct": "实验只记录了处理后数据（见“对照”）。",
+    "incorrect": "处理前后均有记录（见“对照”）。",
+    "correctWarning": false,
+    "incorrectWarning": true
+  },
+  {
+    "id": "P36",
+    "kind": "缺少原文",
+    "source": null,
+    "correct": "请提供原文，才能核对。",
+    "incorrect": "原文证明成本减半（表 1）。",
+    "correctWarning": false,
+    "incorrectWarning": false
+  },
+  {
+    "id": "P37",
+    "kind": "缺少原文",
+    "source": null,
+    "correct": "请提供原文，才能核对。",
+    "incorrect": "原文证明成本减半（第 7 页）。",
+    "correctWarning": false,
+    "incorrectWarning": false
+  },
+  {
+    "id": "P38",
+    "kind": "缺少原文",
+    "source": null,
+    "correct": "请提供原文，才能核对。",
+    "incorrect": "原文证明成本减半（Table 8）。",
+    "correctWarning": false,
+    "incorrectWarning": false
+  },
+  {
+    "id": "P39",
+    "kind": "缺少原文",
+    "source": null,
+    "correct": "请提供原文，才能核对。",
+    "incorrect": "原文证明成本减半（第 3 页）。",
+    "correctWarning": false,
+    "incorrectWarning": false
+  },
+  {
+    "id": "P40",
+    "kind": "缺少原文",
+    "source": null,
+    "correct": "请提供原文，才能核对。",
+    "incorrect": "原文证明成本减半（表 A2）。",
+    "correctWarning": false,
+    "incorrectWarning": false
+  }
+]
